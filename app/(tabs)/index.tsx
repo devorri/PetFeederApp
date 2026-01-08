@@ -91,7 +91,7 @@ export default function HomeScreen() {
         <View style={styles.heroSection}>
           <View style={styles.titleContainer}>
             <Ionicons name="paw" size={32} color="#FF6B9D" style={styles.titleIcon} />
-            <ThemedText type="title" style={styles.mainTitle}>Pet Feeder</ThemedText>
+            <ThemedText type="title" style={styles.mainTitle}>DISUPENSA</ThemedText>
           </View>
           <ThemedText style={styles.subtitle}>Smart Feeding System</ThemedText>
         </View>
