@@ -78,10 +78,10 @@ export default function HomeScreen() {
 
   return (
     <ParallaxScrollView
-      headerBackgroundColor={{ light: '#FFF5F7', dark: '#1A1625' }}
+      headerBackgroundColor={{ light: '#F0F7FF', dark: '#0A1929' }}
       headerImage={
         <View style={styles.headerContainer}>
-          <Ionicons size={180} name="paw" style={styles.headerIcon} color="#FF6B9D" />
+          <Ionicons size={180} name="paw" style={styles.headerIcon} color="#3B82F6" />
           <View style={styles.headerGradient} />
         </View>
       }>
@@ -90,7 +90,7 @@ export default function HomeScreen() {
         {/* HERO SECTION */}
         <View style={styles.heroSection}>
           <View style={styles.titleContainer}>
-            <Ionicons name="paw" size={32} color="#FF6B9D" style={styles.titleIcon} />
+            <Ionicons name="paw" size={32} color="#3B82F6" style={styles.titleIcon} />
             <ThemedText type="title" style={styles.mainTitle}>DISUPENSA</ThemedText>
           </View>
           <ThemedText style={styles.subtitle}>Smart Feeding System</ThemedText>
@@ -103,7 +103,7 @@ export default function HomeScreen() {
             <View style={[styles.statusCard, status.food === 'LOW' && styles.statusLow]}>
               <View style={styles.statusIconContainer}>
                 <Animated.View style={{ transform: [{ scale: status.food === 'LOW' ? pulseAnim : 1 }] }}>
-                  <Ionicons name="restaurant-outline" size={32} color="#FF6B9D" />
+                  <Ionicons name="restaurant-outline" size={32} color="#3B82F6" />
                 </Animated.View>
               </View>
               <View style={styles.statusInfo}>
@@ -117,7 +117,7 @@ export default function HomeScreen() {
             <View style={[styles.statusCard, status.water === 'LOW' && styles.statusLow]}>
               <View style={styles.statusIconContainer}>
                 <Animated.View style={{ transform: [{ scale: status.water === 'LOW' ? pulseAnim : 1 }] }}>
-                  <Ionicons name="water-outline" size={32} color="#4ECDC4" />
+                  <Ionicons name="water-outline" size={32} color="#60A5FA" />
                 </Animated.View>
               </View>
               <View style={styles.statusInfo}>
@@ -173,7 +173,7 @@ export default function HomeScreen() {
         <View style={styles.scheduleSection}>
           <View style={styles.scheduleSectionHeader}>
             <ThemedText style={styles.sectionHeader}>FEEDING SCHEDULE</ThemedText>
-            <Ionicons name="time-outline" size={20} color="#999" />
+            <Ionicons name="time-outline" size={20} color="#94A3B8" />
           </View>
           
           <View style={styles.scheduleGrid}>
@@ -182,12 +182,12 @@ export default function HomeScreen() {
               onPress={() => setPickerMode('food')}
               activeOpacity={0.7}>
               <View style={styles.scheduleCardHeader}>
-                <Ionicons name="restaurant" size={20} color="#FF6B9D" />
+                <Ionicons name="restaurant" size={20} color="#3B82F6" />
                 <ThemedText style={styles.scheduleLabel}>Food Time</ThemedText>
               </View>
               <ThemedText style={styles.scheduleTime}>{foodSched || "Not Set"}</ThemedText>
               <View style={styles.scheduleAction}>
-                <Ionicons name="alarm-outline" size={16} color="#999" />
+                <Ionicons name="alarm-outline" size={16} color="#94A3B8" />
                 <ThemedText style={styles.scheduleActionText}>Tap to set</ThemedText>
               </View>
             </TouchableOpacity>
@@ -197,12 +197,12 @@ export default function HomeScreen() {
               onPress={() => setPickerMode('water')}
               activeOpacity={0.7}>
               <View style={styles.scheduleCardHeader}>
-                <Ionicons name="water" size={20} color="#4ECDC4" />
+                <Ionicons name="water" size={20} color="#60A5FA" />
                 <ThemedText style={styles.scheduleLabel}>Water Time</ThemedText>
               </View>
               <ThemedText style={styles.scheduleTime}>{waterSched || "Not Set"}</ThemedText>
               <View style={styles.scheduleAction}>
-                <Ionicons name="alarm-outline" size={16} color="#999" />
+                <Ionicons name="alarm-outline" size={16} color="#94A3B8" />
                 <ThemedText style={styles.scheduleActionText}>Tap to set</ThemedText>
               </View>
             </TouchableOpacity>
@@ -215,7 +215,7 @@ export default function HomeScreen() {
 
         {/* FOOTER */}
         <View style={styles.footer}>
-          <Ionicons name="shield-checkmark" size={16} color="#999" />
+          <Ionicons name="shield-checkmark" size={16} color="#94A3B8" />
           <ThemedText style={styles.footerText}>Secure Connection • Powered by PetCare Pro</ThemedText>
         </View>
       </ThemedView>
@@ -261,14 +261,14 @@ const styles = StyleSheet.create({
     marginTop: -5,
   },
   mainTitle: { 
-    fontSize: 36,
+    fontSize: 34,
     fontWeight: '800',
     letterSpacing: -0.5,
-    color: '#FF6B9D',
+    color: '#3B82F6',
   },
   subtitle: {
     fontSize: 15,
-    color: '#FF8FB3',
+    color: '#60A5FA',
     marginTop: 4,
     letterSpacing: 2,
     textTransform: 'uppercase',
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.5,
-    color: '#FF8FB3',
+    color: '#60A5FA',
     marginBottom: 15,
   },
   statusGrid: {
@@ -299,11 +299,11 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 5,
     borderWidth: 2,
-    borderColor: '#F0F0F0',
+    borderColor: '#F0F7FF',
   },
   statusLow: {
-    borderColor: '#FFE0E6',
-    backgroundColor: '#FFF5F7',
+    borderColor: '#DBEAFE',
+    backgroundColor: '#EFF6FF',
   },
   statusIconContainer: {
     marginBottom: 12,
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   },
   statusType: {
     fontSize: 13,
-    color: '#888',
+    color: '#64748B',
     fontWeight: '600',
   },
   statusBadge: {
@@ -321,15 +321,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#E8F8F5',
+    backgroundColor: '#EFF6FF',
   },
   badgeLow: {
-    backgroundColor: '#FFE0E6',
+    backgroundColor: '#DBEAFE',
   },
   statusValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#2ECC71',
+    color: '#22C55E',
   },
   actionsSection: {
     marginBottom: 30,
@@ -345,10 +345,10 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   foodButton: {
-    backgroundColor: '#FF6B9D',
+    backgroundColor: '#3B82F6',
   },
   waterButton: {
-    backgroundColor: '#4ECDC4',
+    backgroundColor: '#60A5FA',
   },
   actionButtonContent: {
     flexDirection: 'row',
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
     borderWidth: 2,
-    borderColor: '#F5F5F5',
+    borderColor: '#F0F7FF',
     borderStyle: 'dashed',
   },
   scheduleCardHeader: {
@@ -412,12 +412,12 @@ const styles = StyleSheet.create({
   scheduleLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#666',
+    color: '#64748B',
   },
   scheduleTime: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#2D3436',
+    color: '#0F172A',
     marginBottom: 8,
   },
   scheduleAction: {
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   },
   scheduleActionText: {
     fontSize: 11,
-    color: '#999',
+    color: '#94A3B8',
     fontWeight: '600',
   },
   footer: {
@@ -438,11 +438,11 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingTop: 20,
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+    borderTopColor: '#F0F7FF',
   },
   footerText: {
     fontSize: 11,
-    color: '#999',
+    color: '#94A3B8',
     fontWeight: '500',
   },
 });
