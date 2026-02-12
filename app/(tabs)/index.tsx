@@ -1,19 +1,17 @@
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { createClient } from '@supabase/supabase-js';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Animated, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
-
-// --- CONFIG ---
-const supabaseUrl = 'https://ifdmhtznxzbafirybguc.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmZG1odHpueHpiYWZpcnliZ3VjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc4MDY1ODQsImV4cCI6MjA4MzM4MjU4NH0.JTsfA6UXpvLpmrqyQFy8Uzln8Us3RXSOI5xcLG8bZH0';
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { logs, supabase } from '@/lib/supabase';
 
 export default function HomeScreen() {
+  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [foodSched, setFoodSched] = useState<string | null>(null);
   const [waterSched, setWaterSched] = useState<string | null>(null);
@@ -21,6 +19,62 @@ export default function HomeScreen() {
   const [pickerMode, setPickerMode] = useState<'food' | 'water' | null>(null);
   const [date, setDate] = useState(new Date());
   const [pulseAnim] = useState(new Animated.Value(1));
+
+  // Load user and feeder data
+  useEffect(() => {
+    loadUser();
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadFeederData();
+    }
+  }, [user]);
+
+  const loadUser = async () => {
+    const userData = await AsyncStorage.getItem('user');
+    if (userData) {
+      setUser(JSON.parse(userData));
+    }
+  };
+
+  const loadFeederData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('pet_feeder')
+        .select('*')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (error || !data) {
+        // Create default feeder for new user
+        const { data: newFeeder, error: createError } = await supabase
+          .from('pet_feeder')
+          .insert([
+            {
+              user_id: user?.id,
+              food_status: 'OK',
+              water_status: 'OK',
+              schedule_time: '08:00',
+            },
+          ])
+          .select()
+          .single();
+
+        if (!createError && newFeeder) {
+          setFoodSched(newFeeder.schedule_time);
+        }
+      } else {
+        setFoodSched(data.schedule_time);
+        setStatus({
+          food: data.food_status || 'OK',
+          water: data.water_status || 'OK',
+        });
+      }
+    } catch (error) {
+      console.error('Error loading feeder:', error);
+    }
+  };
 
   // Pulse animation for status indicators
   useEffect(() => {
@@ -48,33 +102,95 @@ export default function HomeScreen() {
       
       if (foodSched === currentTime) {
         handleAction('feed_trigger', 'Food');
-        setFoodSched(null); 
       }
       if (waterSched === currentTime) {
         handleAction('water_trigger', 'Water');
-        setWaterSched(null);
       }
     }, 30000); 
     return () => clearInterval(interval);
-  }, [foodSched, waterSched]);
+  }, [foodSched, waterSched, user]);
 
   const handleAction = async (column: string, label: string) => {
-    setLoading(true);
-    const { error } = await supabase.from('pet_feeder').update({ [column]: true }).eq('id', 1);
-    setLoading(false);
-    if (error) Alert.alert("Connection Error", "Unable to connect to feeder. Please try again.");
-    else Alert.alert("Success!", `${label} dispensed successfully! 🐾`);
-  };
+    if (!user) {
+      Alert.alert('Error', 'Please login first');
+      return;
+    }
 
-  const onTimeChange = (event: any, selectedDate?: Date) => {
-    const mode = pickerMode;
-    setPickerMode(null);
-    if (selectedDate) {
-      const timeStr = selectedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-      if (mode === 'food') setFoodSched(timeStr);
-      if (mode === 'water') setWaterSched(timeStr);
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('pet_feeder')
+        .update({ 
+          [column]: true,
+          ...(column === 'feed_trigger' ? { last_fed: new Date().toISOString() } : { last_watered: new Date().toISOString() })
+        })
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // Add to feeding logs
+      await logs.add({
+        user_id: user.id,
+        action_type: column === 'feed_trigger' ? 'feed' : 'water',
+        amount: column === 'feed_trigger' ? '1 portion' : '500ml',
+        notes: `Manual ${label.toLowerCase()} dispensed`,
+        created_at: new Date().toISOString(),
+      });
+
+      Alert.alert("Success!", `${label} dispensed successfully! 🐾`);
+    } catch (error) {
+      Alert.alert("Connection Error", "Unable to connect to feeder. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
+
+  const onTimeChange = async (event: any, selectedDate?: Date) => {
+    const mode = pickerMode;
+    setPickerMode(null);
+    
+    if (selectedDate && user) {
+      const timeStr = selectedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      
+      if (mode === 'food') {
+        setFoodSched(timeStr);
+        await supabase
+          .from('pet_feeder')
+          .update({ schedule_time: timeStr })
+          .eq('user_id', user.id);
+        Alert.alert('Success', `Food schedule set to ${timeStr}`);
+      }
+      if (mode === 'water') {
+        setWaterSched(timeStr);
+        Alert.alert('Success', `Water schedule set to ${timeStr}`);
+      }
+    }
+  };
+
+  if (!user) {
+    return (
+      <View style={styles.noUserContainer}>
+        <View style={styles.noUserIconContainer}>
+          <Ionicons name="paw" size={100} color="#3B82F6" />
+        </View>
+        <Text style={styles.noUserTitle}>Welcome to DISUPENSA</Text>
+        <Text style={styles.noUserText}>Smart Feeding System</Text>
+        <Text style={styles.noUserSubtext}>Please login to access your pet feeder</Text>
+        <TouchableOpacity 
+          style={styles.loginButton}
+          onPress={() => router.push('/login')}
+        >
+          <Text style={styles.loginButtonText}>Go to Login</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.registerButton}
+          onPress={() => router.push('/register')}
+        >
+          <Text style={styles.registerButtonText}>Create New Account</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <ParallaxScrollView
@@ -94,6 +210,14 @@ export default function HomeScreen() {
             <ThemedText type="title" style={styles.mainTitle}>DISUPENSA</ThemedText>
           </View>
           <ThemedText style={styles.subtitle}>Smart Feeding System</ThemedText>
+          {user && (
+            <View style={styles.welcomeContainer}>
+              <Ionicons name="heart" size={16} color="#3B82F6" />
+              <ThemedText style={styles.welcomeText}>
+                Welcome back, {user.full_name || user.username}! 👋
+              </ThemedText>
+            </View>
+          )}
         </View>
 
         {/* STATUS DASHBOARD */}
@@ -109,7 +233,9 @@ export default function HomeScreen() {
               <View style={styles.statusInfo}>
                 <ThemedText style={styles.statusType}>Food Bowl</ThemedText>
                 <View style={[styles.statusBadge, status.food === 'LOW' && styles.badgeLow]}>
-                  <ThemedText style={styles.statusValue}>{status.food}</ThemedText>
+                  <ThemedText style={[styles.statusValue, status.food === 'LOW' && styles.statusValueLow]}>
+                    {status.food}
+                  </ThemedText>
                 </View>
               </View>
             </View>
@@ -123,7 +249,9 @@ export default function HomeScreen() {
               <View style={styles.statusInfo}>
                 <ThemedText style={styles.statusType}>Water Bowl</ThemedText>
                 <View style={[styles.statusBadge, status.water === 'LOW' && styles.badgeLow]}>
-                  <ThemedText style={styles.statusValue}>{status.water}</ThemedText>
+                  <ThemedText style={[styles.statusValue, status.water === 'LOW' && styles.statusValueLow]}>
+                    {status.water}
+                  </ThemedText>
                 </View>
               </View>
             </View>
@@ -185,7 +313,7 @@ export default function HomeScreen() {
                 <Ionicons name="restaurant" size={20} color="#3B82F6" />
                 <ThemedText style={styles.scheduleLabel}>Food Time</ThemedText>
               </View>
-              <ThemedText style={styles.scheduleTime}>{foodSched || "Not Set"}</ThemedText>
+              <ThemedText style={styles.scheduleTime}>{foodSched || "08:00"}</ThemedText>
               <View style={styles.scheduleAction}>
                 <Ionicons name="alarm-outline" size={16} color="#94A3B8" />
                 <ThemedText style={styles.scheduleActionText}>Tap to set</ThemedText>
@@ -210,7 +338,12 @@ export default function HomeScreen() {
         </View>
 
         {pickerMode && (
-          <DateTimePicker value={date} mode="time" is24Hour={true} onChange={onTimeChange} />
+          <DateTimePicker 
+            value={date} 
+            mode="time" 
+            is24Hour={true} 
+            onChange={onTimeChange} 
+          />
         )}
 
         {/* FOOTER */}
@@ -274,6 +407,21 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     fontWeight: '600',
   },
+  welcomeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: '#EFF6FF',
+    borderRadius: 20,
+  },
+  welcomeText: {
+    fontSize: 14,
+    color: '#3B82F6',
+    fontWeight: '600',
+  },
   statusSection: {
     marginBottom: 30,
   },
@@ -302,8 +450,8 @@ const styles = StyleSheet.create({
     borderColor: '#F0F7FF',
   },
   statusLow: {
-    borderColor: '#DBEAFE',
-    backgroundColor: '#EFF6FF',
+    borderColor: '#FEE2E2',
+    backgroundColor: '#FEF2F2',
   },
   statusIconContainer: {
     marginBottom: 12,
@@ -324,12 +472,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFF6FF',
   },
   badgeLow: {
-    backgroundColor: '#DBEAFE',
+    backgroundColor: '#FEE2E2',
   },
   statusValue: {
     fontSize: 13,
     fontWeight: '800',
     color: '#22C55E',
+  },
+  statusValueLow: {
+    color: '#EF4444',
   },
   actionsSection: {
     marginBottom: 30,
@@ -444,5 +595,78 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#94A3B8',
     fontWeight: '500',
+  },
+  // No user styles
+  noUserContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: '#F8FAFC',
+  },
+  noUserIconContainer: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 32,
+  },
+  noUserTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#3B82F6',
+    marginBottom: 8,
+    letterSpacing: -0.5,
+  },
+  noUserText: {
+    fontSize: 16,
+    color: '#60A5FA',
+    fontWeight: '600',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 16,
+  },
+  noUserSubtext: {
+    fontSize: 16,
+    color: '#64748B',
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  loginButton: {
+    backgroundColor: '#3B82F6',
+    paddingHorizontal: 40,
+    paddingVertical: 16,
+    borderRadius: 16,
+    width: '100%',
+    alignItems: 'center',
+    marginBottom: 12,
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  loginButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  registerButton: {
+    paddingHorizontal: 40,
+    paddingVertical: 16,
+    borderRadius: 16,
+    width: '100%',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#3B82F6',
+  },
+  registerButtonText: {
+    color: '#3B82F6',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
 });

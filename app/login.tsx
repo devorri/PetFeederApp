@@ -15,8 +15,7 @@ import {
     View,
 } from 'react-native';
 
-import { ThemedView } from '@/components/themed-view';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -42,19 +41,17 @@ export default function LoginScreen() {
       if (error || !data) {
         Alert.alert('Error', 'Invalid username or password');
       } else {
-        // Update last login
         await supabase
           .from('users')
           .update({ last_login: new Date().toISOString() })
           .eq('id', data.id);
         
-        // Store user session
         await AsyncStorage.setItem('user', JSON.stringify(data));
         await AsyncStorage.setItem('isAuthenticated', 'true');
         
         Alert.alert('Success', `Welcome back, ${data.full_name || data.username}!`);
         
-        // Navigate to tabs
+        // FIXED: Use proper Expo Router navigation
         router.replace('/(tabs)');
       }
     } catch (error) {
@@ -62,6 +59,11 @@ export default function LoginScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const navigateToRegister = () => {
+    // FIXED: Use push with proper path
+    router.push('./register');
   };
 
   return (
@@ -73,15 +75,15 @@ export default function LoginScreen() {
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
       >
-        <ThemedView style={styles.header}>
+        <View style={styles.header}>
           <View style={styles.iconContainer}>
             <Ionicons name="paw" size={80} color="#3B82F6" />
           </View>
           <Text style={styles.title}>DISUPENSA</Text>
           <Text style={styles.subtitle}>Smart Feeding System</Text>
-        </ThemedView>
+        </View>
 
-        <ThemedView style={styles.formContainer}>
+        <View style={styles.formContainer}>
           <Text style={styles.welcomeText}>Welcome Back!</Text>
           <Text style={styles.subText}>Login to your account</Text>
 
@@ -137,11 +139,11 @@ export default function LoginScreen() {
 
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => router.push('/register')}>
+            <TouchableOpacity onPress={navigateToRegister}>
               <Text style={styles.registerLink}>Register</Text>
             </TouchableOpacity>
           </View>
-        </ThemedView>
+        </View>
 
         <View style={styles.footer}>
           <Ionicons name="shield-checkmark" size={14} color="#94A3B8" />

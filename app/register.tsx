@@ -14,7 +14,7 @@ import {
     View,
 } from 'react-native';
 
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 export default function RegisterScreen() {
   const [formData, setFormData] = useState({
@@ -84,7 +84,7 @@ export default function RegisterScreen() {
           [
             {
               text: 'OK',
-              onPress: () => router.replace('/login'),
+              onPress: () => router.replace('./login'),
             },
           ]
         );
@@ -237,7 +237,7 @@ export default function RegisterScreen() {
           {/* Login Link */}
           <View style={styles.loginContainer}>
             <Text style={styles.loginText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => router.push('/login')}>
+            <TouchableOpacity onPress={() => router.push('./login')}>
               <Text style={styles.loginLink}>Login</Text>
             </TouchableOpacity>
           </View>
